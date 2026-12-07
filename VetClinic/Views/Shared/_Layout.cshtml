@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] ?? "PatiKlinik") — Veteriner Kliniği Randevu ve Hasta Takip Sistemi</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@tabler/core@@1.0.0-beta21/dist/css/tabler.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script src="~/js/site.js" asp-append-version="true"></script>
+</head>
+<body>
+    <div class="page">
+        <header class="navbar navbar-expand-md d-print-none border-bottom">
+            <div class="container-xl">
+                <a class="navbar-brand fw-bold d-flex align-items-center gap-2" asp-area="" asp-controller="Home" asp-action="Index">
+                    <span class="pk-stat-icon" style="width:36px;height:36px;">🐾</span>
+                    <span>Pati<span style="color:var(--pk-teal)">Klinik</span></span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar-menu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbar-menu">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Services">Hizmetler & Ücretler</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Veterinarians">Hekim Kadromuz</a>
+                        </li>
+                    </ul>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-pk-toggle-theme>
+                            🌓 <span id="pkThemeLabel" class="ms-1">Koyu Tema</span>
+                        </button>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            var panelUrl = User.IsInRole(RoleNames.Admin) || User.IsInRole(RoleNames.ClinicManager)
+                                ? "/Admin/Dashboard"
+                                : User.IsInRole(RoleNames.Veterinarian)
+                                    ? "/Vet/Dashboard"
+                                    : "/Member/Dashboard";
+                            <a href="@panelUrl" class="btn btn-primary btn-sm">Panelime Git</a>
+                            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Çıkış</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a asp-area="" asp-controller="Account" asp-action="Login" class="btn btn-outline-primary btn-sm">Giriş Yap</a>
+                            <a asp-area="" asp-controller="Account" asp-action="Register" class="btn btn-primary btn-sm">Üye Ol</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="page-wrapper">
+            <div class="page-body">
+                <div class="container-xl">
+                    <partial name="_StatusAlert" />
+                    @RenderBody()
+                </div>
+            </div>
+            <footer class="footer footer-transparent d-print-none border-top mt-4">
+                <div class="container-xl">
+                    <div class="row text-center align-items-center flex-row-reverse">
+                        <div class="col-lg-auto ms-lg-auto text-muted small">
+                            ASP.NET Core MVC (.NET 10) · REST API · MCP Sunucusu
+                        </div>
+                        <div class="col-12 col-lg-auto mt-3 mt-lg-0 text-muted small">
+                            © 2026 PatiKlinik — Veteriner Kliniği Randevu ve Hasta Takip Sistemi
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@@tabler/core@@1.0.0-beta21/dist/js/tabler.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
