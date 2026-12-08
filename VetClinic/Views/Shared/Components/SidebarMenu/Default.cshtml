@@ -1,0 +1,14 @@
+@model IReadOnlyList<VetClinic.ViewComponents.NavMenuItem>
+@{
+    var currentPath = Context.Request.Path.Value ?? string.Empty;
+}
+<nav class="mt-2">
+    @foreach (var item in Model)
+    {
+        var isActive = currentPath.StartsWith(item.MatchPrefix, StringComparison.OrdinalIgnoreCase);
+        <a href="@item.Url" class="pk-nav-link @(isActive ? "active" : "")">
+            <span>@item.IconSvg</span>
+            <span>@item.Title</span>
+        </a>
+    }
+</nav>
