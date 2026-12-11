@@ -1,0 +1,132 @@
+@model ClinicDto
+@{
+    ViewData["Title"] = $"{Model.Name} — Çalışma Saatleri & Kapalı Günler";
+    var days = new[]
+    {
+        DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+        DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday
+    };
+}
+
+@section PageActions {
+    <a asp-action="Index" class="btn btn-outline-secondary">← Kliniklere Dön</a>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title mb-0">Haftalık Çalışma Aralıkları (Günde Birden Fazla Aralık Eklenebilir)</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="AddWorkingHour" method="post" class="row g-2 align-items-end mb-4">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ClinicId" value="@Model.Id" />
+                    <div class="col-md-3">
+                        <label class="form-label">Gün</label>
+                        <select name="DayOfWeek" class="form-select">
+                            @foreach (var d in days)
+                            {
+                                <option value="@d">@PetCatalog.GetDayNameTr(d)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Başlangıç</label>
+                        <input type="time" name="StartTime" value="09:00" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Bitiş</label>
+                        <input type="time" name="EndTime" value="18:00" class="form-control" />
+                    </div>
+                    <div class="col-md-3 d-grid">
+                        <button type="submit" class="btn btn-primary">Aralık Ekle</button>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-vcenter">
+                        <thead>
+                            <tr>
+                                <th>Gün</th>
+                                <th>Saat Aralığı</th>
+                                <th class="text-end">İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var wh in Model.WorkingHours)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@wh.DayNameTr</td>
+                                    <td>
+                                        @if (wh.IsClosed)
+                                        {
+                                            <span class="badge bg-danger-lt">Kapalı</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-teal-lt">@wh.StartTime – @wh.EndTime</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <form asp-action="RemoveWorkingHour" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="workingHourId" value="@wh.Id" />
+                                            <input type="hidden" name="clinicId" value="@Model.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Kaldır</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title mb-0">Resmi Tatil & Özel Kapalı Günler</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="AddClosedDay" method="post" class="mb-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ClinicId" value="@Model.Id" />
+                    <div class="mb-2">
+                        <label class="form-label">Tarih</label>
+                        <input type="date" name="Date" value="@DateTime.Today.AddDays(7).ToString("yyyy-MM-dd")" class="form-control" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Açıklama</label>
+                        <input type="text" name="Reason" class="form-control" placeholder="Resmi tatil / Klinik bakımı" required />
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Kapalı Gün Ekle</button>
+                </form>
+
+                <ul class="list-group">
+                    @if (Model.ClosedDays.Count == 0)
+                    {
+                        <li class="list-group-item text-muted small">Tanımlı özel kapalı gün bulunmuyor.</li>
+                    }
+                    @foreach (var cd in Model.ClosedDays)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold">@cd.Date.ToString("dd.MM.yyyy")</div>
+                                <div class="text-muted small">@cd.Reason</div>
+                            </div>
+                            <form asp-action="RemoveClosedDay" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="closedDayId" value="@cd.Id" />
+                                <input type="hidden" name="clinicId" value="@Model.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

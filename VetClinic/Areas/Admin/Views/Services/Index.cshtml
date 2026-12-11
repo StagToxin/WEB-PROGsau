@@ -1,0 +1,55 @@
+@model IReadOnlyList<MedicalServiceDto>
+@{
+    ViewData["Title"] = "Hizmet ve Ücret Yönetimi";
+}
+
+@section PageActions {
+    <a asp-action="Create" class="btn btn-primary">+ Yeni Hizmet Ekle</a>
+}
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr>
+                    <th>Hizmet Adı</th>
+                    <th>Kategori</th>
+                    <th>Süre</th>
+                    <th>Ücret</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@s.Name</div>
+                            <div class="text-muted small">@s.Description</div>
+                        </td>
+                        <td><span class="badge bg-teal-lt">@s.Category</span></td>
+                        <td>@s.DurationMinutes dk</td>
+                        <td class="fw-semibold">@s.BasePrice.ToString("N2") ₺</td>
+                        <td>
+                            <span class="badge @(s.IsActive ? "bg-success-lt" : "bg-secondary-lt")">
+                                @(s.IsActive ? "Aktif" : "Pasif")
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a asp-action="Edit" asp-route-id="@s.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                            @if (User.IsInRole(RoleNames.Admin))
+                            {
+                                <form asp-action="Delete" asp-route-id="@s.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Bu hizmeti silmek istediğinize emin misiniz?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
