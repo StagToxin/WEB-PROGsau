@@ -1,0 +1,87 @@
+@model PetVaccinationUpsertInput
+@{
+    bool isEdit = Model.Id.HasValue;
+    ViewData["Title"] = isEdit ? "Aşı Kaydını Düzenle" : "Yeni Aşı Kaydı Ekle";
+    var pets = ViewBag.Pets as IReadOnlyList<PetDto> ?? [];
+    var catalog = ViewBag.Catalog as IReadOnlyList<VaccineCatalogItemDto> ?? [];
+}
+
+<div class="card" style="max-width:720px;">
+    <div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+        <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post" novalidate>
+            @Html.AntiForgeryToken()
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="PetId" class="form-label"></label>
+                    <select asp-for="PetId" class="form-select">
+                        @foreach (var p in pets)
+                        {
+                            <option value="@p.Id">@p.Name (@p.Species - @p.Breed)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="VaccineCatalogItemId" class="form-label"></label>
+                    <select asp-for="VaccineCatalogItemId" id="memCatalogSelect" class="form-select" required>
+                        <option value="">Aşı seçiniz...</option>
+                        @foreach (var c in catalog)
+                        {
+                            <option value="@c.Id" data-days="@c.DefaultIntervalDays">@c.Name (@c.TargetSpecies · @c.DefaultIntervalDays gün)</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label asp-for="AdministeredDate" class="form-label"></label>
+                    <input asp-for="AdministeredDate" type="date" id="memAdminDate" class="form-control" />
+                    <span asp-validation-for="AdministeredDate" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="NextDoseDate" class="form-label"></label>
+                    <input asp-for="NextDoseDate" type="date" id="memNextDate" class="form-control" />
+                    <div class="form-hint">Katalog aralığına göre otomatik önerilir.</div>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="BatchNumber" class="form-label"></label>
+                    <input asp-for="BatchNumber" class="form-control" placeholder="Opsiyonel seri no" />
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Notes" class="form-label"></label>
+                <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Kaydet</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="~/Views/Shared/_ValidationScriptsPartial.cshtml" />
+    <script>
+        (function () {
+            const sel = document.getElementById("memCatalogSelect");
+            const adm = document.getElementById("memAdminDate");
+            const nxt = document.getElementById("memNextDate");
+            function recalc() {
+                const opt = sel.options[sel.selectedIndex];
+                const days = parseInt(opt?.getAttribute("data-days") || "0", 10);
+                if (!days || !adm.value) return;
+                const d = new Date(adm.value);
+                d.setDate(d.getDate() + days);
+                nxt.value = d.toISOString().slice(0, 10);
+            }
+            sel.addEventListener("change", recalc);
+            adm.addEventListener("change", recalc);
+        })();
+    </script>
+}
