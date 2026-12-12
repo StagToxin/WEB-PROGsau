@@ -1,0 +1,51 @@
+@model IReadOnlyList<PetDto>
+@{
+    ViewData["Title"] = "Evcil Hayvanlarım";
+}
+
+@section PageActions {
+    <a asp-action="Create" class="btn btn-primary">+ Yeni Evcil Hayvan Ekle</a>
+}
+
+<div class="row row-cards">
+    @if (Model.Count == 0)
+    {
+        <div class="col-12">
+            <div class="card"><div class="card-body text-center text-muted py-4">Henüz kayıtlı evcil hayvanınız yok.</div></div>
+        </div>
+    }
+    @foreach (var p in Model)
+    {
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        @if (!string.IsNullOrWhiteSpace(p.PhotoUrl))
+                        {
+                            <img src="@p.PhotoUrl" alt="@p.Name" class="pk-pet-avatar" />
+                        }
+                        else
+                        {
+                            <span class="pk-pet-avatar">@p.Name[..1]</span>
+                        }
+                        <div>
+                            <h3 class="card-title mb-0">@p.Name</h3>
+                            <div class="text-muted small">@p.Species · @p.Breed · @p.Gender</div>
+                            <div class="text-muted small">Doğum: @p.BirthDate.ToString("dd.MM.yyyy") (@p.AgeDisplay)</div>
+                        </div>
+                    </div>
+                    <p class="small mb-2"><strong>Güncel Kilo:</strong> @p.CurrentWeightKg.ToString("N2") kg · <strong>Kısırlaştırma:</strong> @(p.IsNeutered ? "Evet" : "Hayır")</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-primary">Kilo, Aşı & Muayene Geçmişi</a>
+                        <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                        <form asp-action="Delete" asp-route-id="@p.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Bu evcil hayvan kaydını silmek istediğinize emin misiniz?');">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

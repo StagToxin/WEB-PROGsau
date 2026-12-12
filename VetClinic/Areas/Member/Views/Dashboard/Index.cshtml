@@ -1,0 +1,132 @@
+@{
+    ViewData["Title"] = "Hayvan Sahibi Özeti";
+    var pets = ViewBag.Pets as IReadOnlyList<PetDto> ?? [];
+    var appointments = ViewBag.Appointments as IReadOnlyList<AppointmentDto> ?? [];
+    var vaccines = ViewBag.UpcomingVaccines as IReadOnlyList<PetVaccinationDto> ?? [];
+}
+
+@section PageActions {
+    <div class="d-flex gap-2">
+        <a asp-controller="Pets" asp-action="Create" class="btn btn-outline-primary">+ Evcil Hayvan Ekle</a>
+        <a asp-controller="Appointments" asp-action="Book" class="btn btn-primary">+ Yeni Randevu Al</a>
+    </div>
+}
+
+<div class="row row-cards mb-4">
+    @if (pets.Count == 0)
+    {
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-4">
+                    <h3 class="mb-2">Henüz Kayıtlı Evcil Hayvanınız Bulunmuyor</h3>
+                    <p class="text-muted mb-3">Aşı takibi ve randevu işlemleri için ilk evcil hayvanınızı hemen kaydedin.</p>
+                    <a asp-controller="Pets" asp-action="Create" class="btn btn-primary">Evcil Hayvan Ekle</a>
+                </div>
+            </div>
+        </div>
+    }
+    @foreach (var p in pets)
+    {
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        @if (!string.IsNullOrWhiteSpace(p.PhotoUrl))
+                        {
+                            <img src="@p.PhotoUrl" alt="@p.Name" class="pk-pet-avatar" />
+                        }
+                        else
+                        {
+                            <span class="pk-pet-avatar">@p.Name[..1]</span>
+                        }
+                        <div>
+                            <h3 class="card-title mb-0">@p.Name</h3>
+                            <div class="text-muted small">@p.Species · @p.Breed · @p.AgeDisplay</div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between small mb-3">
+                        <span>Kilo: <strong>@p.CurrentWeightKg.ToString("N2") kg</strong></span>
+                        <span>Aşı: <strong>@p.VaccinationCount</strong></span>
+                        <span>Randevu: <strong>@p.AppointmentCount</strong></span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a asp-controller="Pets" asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary flex-fill">Sağlık Kartı</a>
+                        <a asp-controller="Appointments" asp-action="Book" asp-route-petId="@p.Id" class="btn btn-sm btn-primary flex-fill">Randevu Al</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="card-title mb-0">Son ve Yaklaşan Randevularım</h3>
+                <a asp-controller="Appointments" asp-action="Index" class="btn btn-sm btn-outline-secondary">Tümünü Gör</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead>
+                        <tr>
+                            <th>Tarih</th>
+                            <th>Dostum</th>
+                            <th>Hizmet & Hekim</th>
+                            <th>Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (appointments.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-3">Randevu kaydı bulunmuyor.</td></tr>
+                        }
+                        @foreach (var a in appointments)
+                        {
+                            <tr>
+                                <td class="small fw-semibold">@a.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>@a.PetName</td>
+                                <td>
+                                    <div>@a.ServiceName</div>
+                                    <div class="text-muted small">@a.VeterinarianTitle @a.VeterinarianName</div>
+                                </td>
+                                <td>
+                                    <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id" class="badge bg-@(a.StatusBadgeColor)-lt text-decoration-none">
+                                        @a.StatusDisplay
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="card-title mb-0">Yaklaşan Aşı Hatırlatmaları</h3>
+                <a asp-controller="Vaccinations" asp-action="Index" class="btn btn-sm btn-outline-secondary">Aşı Takvimim</a>
+            </div>
+            <div class="list-group list-group-flush">
+                @if (vaccines.Count == 0)
+                {
+                    <div class="list-group-item text-muted small py-3">Yaklaşan aşı dozu bulunmuyor.</div>
+                }
+                @foreach (var v in vaccines)
+                {
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold">@v.PetName — @v.VaccineName</div>
+                            <div class="text-muted small">Son uygulama: @v.AdministeredDate.ToString("dd.MM.yyyy")</div>
+                        </div>
+                        <span class="badge @(v.IsOverdue ? "bg-danger-lt" : v.IsUpcoming ? "bg-warning-lt" : "bg-teal-lt")">
+                            @v.NextDoseDate?.ToString("dd.MM.yyyy")
+                        </span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
