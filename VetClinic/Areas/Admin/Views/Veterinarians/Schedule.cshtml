@@ -1,0 +1,126 @@
+@model VeterinarianDto
+@{
+    ViewData["Title"] = $"{Model.Title} {Model.FullName} — Haftalık Müsaitlik & İzinler";
+    var days = new[]
+    {
+        DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+        DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday
+    };
+}
+
+@section PageActions {
+    <a asp-action="Index" class="btn btn-outline-secondary">← Hekim Listesine Dön</a>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title mb-0">Haftalık Çalışma Saatleri</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="AddSchedule" method="post" class="row g-2 align-items-end mb-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="VeterinarianId" value="@Model.Id" />
+                    <div class="col-md-3">
+                        <label class="form-label">Gün</label>
+                        <select name="DayOfWeek" class="form-select">
+                            @foreach (var d in days)
+                            {
+                                <option value="@d">@PetCatalog.GetDayNameTr(d)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Başlangıç</label>
+                        <input type="time" name="StartTime" value="09:00" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Bitiş</label>
+                        <input type="time" name="EndTime" value="18:00" class="form-control" />
+                    </div>
+                    <div class="col-md-3 d-grid">
+                        <input type="hidden" name="IsWorking" value="true" />
+                        <button type="submit" class="btn btn-primary">Saat Ekle</button>
+                    </div>
+                </form>
+
+                <table class="table table-vcenter">
+                    <thead>
+                        <tr>
+                            <th>Gün</th>
+                            <th>Saat Aralığı</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in Model.Schedules)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@s.DayNameTr</td>
+                                <td><span class="badge bg-teal-lt">@s.StartTime – @s.EndTime</span></td>
+                                <td class="text-end">
+                                    <form asp-action="RemoveSchedule" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="scheduleId" value="@s.Id" />
+                                        <input type="hidden" name="veterinarianId" value="@Model.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Kaldır</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title mb-0">Hekim İzin / Görev Dışı Tarihleri</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="AddLeave" method="post" class="mb-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="VeterinarianId" value="@Model.Id" />
+                    <div class="mb-2">
+                        <label class="form-label">Başlangıç Tarih & Saat</label>
+                        <input type="datetime-local" name="StartDateTime" value="@DateTime.Today.AddDays(3).AddHours(9).ToString("yyyy-MM-ddTHH:mm")" class="form-control" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Bitiş Tarih & Saat</label>
+                        <input type="datetime-local" name="EndDateTime" value="@DateTime.Today.AddDays(3).AddHours(18).ToString("yyyy-MM-ddTHH:mm")" class="form-control" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">İzin Gerekçesi</label>
+                        <input type="text" name="Reason" class="form-control" placeholder="Kongre katılımı / Yıllık izin" required />
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">İzin Kaydet</button>
+                </form>
+
+                <ul class="list-group">
+                    @if (Model.Leaves.Count == 0)
+                    {
+                        <li class="list-group-item text-muted small">Kayıtlı izin bulunmuyor.</li>
+                    }
+                    @foreach (var l in Model.Leaves)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold small">@l.StartDateTime.ToString("dd.MM.yyyy HH:mm") – @l.EndDateTime.ToString("dd.MM.yyyy HH:mm")</div>
+                                <div class="text-muted small">@l.Reason</div>
+                            </div>
+                            <form asp-action="RemoveLeave" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="leaveId" value="@l.Id" />
+                                <input type="hidden" name="veterinarianId" value="@Model.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

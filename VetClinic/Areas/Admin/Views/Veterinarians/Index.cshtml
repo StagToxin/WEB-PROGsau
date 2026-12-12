@@ -1,0 +1,60 @@
+@model IReadOnlyList<VeterinarianDto>
+@{
+    ViewData["Title"] = "Veteriner Hekim Yönetimi";
+}
+
+@section PageActions {
+    <a asp-action="Create" class="btn btn-primary">+ Yeni Veteriner Hekim Ekle</a>
+}
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr>
+                    <th>Hekim</th>
+                    <th>Klinik</th>
+                    <th>Uzmanlıklar</th>
+                    <th>Sunduğu Hizmetler</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var v in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@v.Title @v.FullName</div>
+                            <div class="text-muted small">@v.Email · @v.LicenseNumber</div>
+                        </td>
+                        <td>@v.ClinicName</td>
+                        <td>
+                            @foreach (var sp in v.Specialties)
+                            {
+                                <span class="badge bg-teal-lt me-1 mb-1">@sp</span>
+                            }
+                        </td>
+                        <td>
+                            <span class="text-muted small">@v.Services.Count Hizmet</span>
+                        </td>
+                        <td>
+                            <span class="badge @(v.IsActive ? "bg-success-lt" : "bg-secondary-lt")">
+                                @(v.IsActive ? "Aktif" : "Pasif")
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a asp-action="Schedule" asp-route-id="@v.Id" class="btn btn-sm btn-outline-primary">Müsaitlik & İzinler</a>
+                            <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                            <form asp-action="Delete" asp-route-id="@v.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Bu hekim kaydını pasife almak istediğinize emin misiniz?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
