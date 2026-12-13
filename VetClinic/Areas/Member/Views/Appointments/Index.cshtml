@@ -1,0 +1,78 @@
+@model IReadOnlyList<AppointmentDto>
+@{
+    ViewData["Title"] = "Randevularım";
+    AppointmentStatus? selected = ViewBag.SelectedStatus;
+}
+
+@section PageActions {
+    <a asp-action="Book" class="btn btn-primary">+ Yeni Randevu Al</a>
+}
+
+<div class="mb-3 d-flex flex-wrap gap-2">
+    <a asp-action="Index" class="btn btn-sm @(selected == null ? "btn-primary" : "btn-outline-secondary")">Tümü</a>
+    @foreach (var st in Enum.GetValues<AppointmentStatus>())
+    {
+        <a asp-action="Index" asp-route-status="@st" class="btn btn-sm @(selected == st ? "btn-primary" : "btn-outline-secondary")">
+            @AppointmentStateMachine.GetDisplayName(st)
+        </a>
+    }
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr>
+                    <th>Tarih & Saat</th>
+                    <th>Evcil Hayvan</th>
+                    <th>Klinik & Hekim</th>
+                    <th>Hizmet & Ücret</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">Randevu kaydınız bulunmuyor.</td></tr>
+                }
+                @foreach (var a in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@a.StartTime.ToString("dd.MM.yyyy")</div>
+                            <div class="text-muted small">@a.StartTime.ToString("HH:mm") – @a.EndTime.ToString("HH:mm")</div>
+                        </td>
+                        <td class="fw-semibold">@a.PetName (@a.PetSpecies)</td>
+                        <td>
+                            <div>@a.VeterinarianTitle @a.VeterinarianName</div>
+                            <div class="text-muted small">@a.ClinicName</div>
+                        </td>
+                        <td>
+                            <div>@a.ServiceName (@a.DurationMinutes dk)</div>
+                            <div class="fw-semibold small">@a.SnapshotPrice.ToString("N2") ₺</div>
+                        </td>
+                        <td>
+                            <span class="badge bg-@(a.StatusBadgeColor)-lt">@a.StatusDisplay</span>
+                            @if (!string.IsNullOrWhiteSpace(a.RejectionReason))
+                            {
+                                <div class="text-danger small mt-1">Gerekçe: @a.RejectionReason</div>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <a asp-action="Details" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Detay</a>
+                            @if (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved)
+                            {
+                                <form asp-action="Cancel" asp-route-id="@a.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Bu randevuyu iptal etmek istediğinize emin misiniz?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">İptal Et</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

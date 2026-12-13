@@ -1,0 +1,175 @@
+@model CreateAppointmentInput
+@{
+    ViewData["Title"] = "Adım Adım Online Randevu Oluştur";
+    var pets = ViewBag.Pets as IReadOnlyList<PetDto> ?? [];
+    var services = ViewBag.Services as IReadOnlyList<MedicalServiceDto> ?? [];
+    var clinics = ViewBag.Clinics as IReadOnlyList<ClinicDto> ?? [];
+    string defaultDate = ViewBag.DefaultDate ?? DateTime.Today.AddDays(1).ToString("yyyy-MM-dd");
+}
+
+<div class="card">
+    <div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+        <form asp-action="Book" method="post" id="bookingForm" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="VeterinarianId" id="chosenVetId" />
+            <input type="hidden" asp-for="StartTime" id="chosenStartTime" />
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <label asp-for="PetId" class="form-label fw-semibold">1. Evcil Hayvanınız</label>
+                    <select asp-for="PetId" id="bkPet" class="form-select">
+                        @foreach (var p in pets)
+                        {
+                            <option value="@p.Id">@p.Name (@p.Species - @p.Breed)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="MedicalServiceId" class="form-label fw-semibold">2. Alınacak Hizmet</label>
+                    <select asp-for="MedicalServiceId" id="bkService" class="form-select">
+                        @foreach (var s in services)
+                        {
+                            <option value="@s.Id">@s.Name (@s.DurationMinutes dk · @s.BasePrice.ToString("N0") ₺)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="ClinicId" class="form-label fw-semibold">3. Klinik Tercihi</label>
+                    <select asp-for="ClinicId" id="bkClinic" class="form-select">
+                        <option value="">Fark Etmez (Tüm Klinikler)</option>
+                        @foreach (var c in clinics)
+                        {
+                            <option value="@c.Id">@c.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">4. Tarih</label>
+                    <input type="date" id="bkDate" value="@defaultDate"
+                           min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                           max="@DateTime.Today.AddDays(60).ToString("yyyy-MM-dd")"
+                           class="form-control" />
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label fw-semibold mb-0">5. Uygun Veteriner Hekim ve Saat Seçimi (15 dk Adımlı)</label>
+                    <span class="text-muted small">Hayvanınızın türüne uygun uzmanlığı bulunan hekimler en üstte listelenir.</span>
+                </div>
+                <div id="slotsContainer" class="p-3 rounded border" style="background-color:var(--pk-ivory-elevated);">
+                    <div class="text-muted small">Müsait saatler yükleniyor...</div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="OwnerNotes" class="form-label fw-semibold">6. Hekime İletmek İstediğiniz Not (Opsiyonel)</label>
+                <textarea asp-for="OwnerNotes" class="form-control" rows="2" placeholder="Şikayet veya ön bilgi yazabilirsiniz..."></textarea>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                <div id="selectionSummary" class="small text-muted">Lütfen yukarıdan bir saat dilimi seçiniz.</div>
+                <button type="submit" id="btnSubmitBooking" class="btn btn-primary btn-lg" disabled>Randevu Talebi Oluştur</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="~/Views/Shared/_ValidationScriptsPartial.cshtml" />
+    <script>
+        (function () {
+            const bkPet = document.getElementById("bkPet");
+            const bkService = document.getElementById("bkService");
+            const bkClinic = document.getElementById("bkClinic");
+            const bkDate = document.getElementById("bkDate");
+            const container = document.getElementById("slotsContainer");
+            const chosenVetId = document.getElementById("chosenVetId");
+            const chosenStartTime = document.getElementById("chosenStartTime");
+            const summary = document.getElementById("selectionSummary");
+            const btnSubmit = document.getElementById("btnSubmitBooking");
+
+            async function fetchSlots() {
+                chosenVetId.value = "";
+                chosenStartTime.value = "";
+                btnSubmit.disabled = true;
+                summary.textContent = "Lütfen uygun bir saat dilimi seçiniz.";
+                container.innerHTML = '<div class="text-muted small">Müsait hekim ve saatler sorgulanıyor...</div>';
+
+                const qs = new URLSearchParams({
+                    serviceId: bkService.value,
+                    date: bkDate.value,
+                    petId: bkPet.value
+                });
+                if (bkClinic.value) qs.append("clinicId", bkClinic.value);
+
+                const resp = await fetch("/Member/Appointments/AvailableSlots?" + qs.toString());
+                if (!resp.ok) {
+                    const err = await resp.json().catch(() => ({ message: "Sorgulama başarısız." }));
+                    container.innerHTML = `<div class="text-danger small">${err.message || "Müsaitlik alınamadı."}</div>`;
+                    return;
+                }
+
+                const vets = await resp.json();
+                if (!Array.isArray(vets) || vets.length === 0) {
+                    container.innerHTML = '<div class="alert alert-warning mb-0">Seçilen tarihte bu hizmet süresine uygun boş hekim saati bulunamadı. Lütfen farklı bir tarih seçiniz.</div>';
+                    return;
+                }
+
+                // "Fark Etmez (İlk Uygun Hekim)" birleşik saat listesi
+                const unionTimes = Array.from(new Set(vets.flatMap(v => v.availableTimes))).sort();
+
+                let html = `
+                    <div class="mb-3 pb-3 border-bottom">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <strong>✨ Hekim Fark Etmez (Otomatik Uygun Uzman Ataması)</strong>
+                            <span class="badge bg-teal-lt">Önerilen</span>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            ${unionTimes.map(t => `<button type="button" class="btn btn-sm btn-outline-primary pk-slot-btn" data-vet="0" data-vetname="Otomatik Uygun Hekim" data-time="${t}">${t}</button>`).join("")}
+                        </div>
+                    </div>
+                `;
+
+                vets.forEach(v => {
+                    const badge = v.matchesPetSpeciesSpecialty
+                        ? '<span class="badge bg-teal-lt ms-2">★ Tür Uzmanı</span>'
+                        : '';
+                    const specs = (v.specialties || []).join(", ");
+                    html += `
+                        <div class="mb-3">
+                            <div class="mb-1">
+                                <strong>${v.title} ${v.veterinarianName}</strong> ${badge}
+                                <span class="text-muted small ms-2">${v.clinicName} · ${specs}</span>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                                ${v.availableTimes.map(t => `<button type="button" class="btn btn-sm btn-outline-secondary pk-slot-btn" data-vet="${v.veterinarianId}" data-vetname="${v.title} ${v.veterinarianName}" data-time="${t}">${t}</button>`).join("")}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                container.innerHTML = html;
+
+                container.querySelectorAll(".pk-slot-btn").forEach(btn => {
+                    btn.addEventListener("click", function () {
+                        container.querySelectorAll(".pk-slot-btn").forEach(b => b.classList.remove("active"));
+                        btn.classList.add("active");
+                        const vet = btn.getAttribute("data-vet");
+                        const time = btn.getAttribute("data-time");
+                        const vetName = btn.getAttribute("data-vetname");
+                        chosenVetId.value = vet === "0" ? "" : vet;
+                        chosenStartTime.value = `${bkDate.value}T${time}:00`;
+                        summary.innerHTML = `Seçilen: <strong>${bkDate.value} ${time}</strong> — <strong>${vetName}</strong>`;
+                        btnSubmit.disabled = false;
+                    });
+                });
+            }
+
+            [bkPet, bkService, bkClinic, bkDate].forEach(el => el.addEventListener("change", fetchSlots));
+            document.addEventListener("DOMContentLoaded", fetchSlots);
+        })();
+    </script>
+}
