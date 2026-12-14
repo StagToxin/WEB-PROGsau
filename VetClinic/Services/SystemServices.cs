@@ -141,13 +141,43 @@ public class UserDirectoryService : IUserDirectoryService
         if (user is null)
             return ServiceResult.NotFound("Kullanıcı bulunamadı.");
 
+        var previouslyManaged = await _db.Clinics
+            .Where(c => c.ManagerUserId == userId)
+            .ToListAsync(ct);
+
+        foreach (var prev in previouslyManaged)
+            prev.ManagerUserId = null;
+
         user.ManagedClinicId = clinicId;
+
+        if (clinicId.HasValue)
+        {
+            var targetClinic = await _db.Clinics.FirstOrDefaultAsync(c => c.Id == clinicId.Value, ct);
+            if (targetClinic is null)
+                return ServiceResult.NotFound("Seçilen klinik bulunamadı.");
+
+            targetClinic.ManagerUserId = userId;
+
+            if (!await _userManager.IsInRoleAsync(user, Models.RoleNames.ClinicManager))
+                await _userManager.AddToRoleAsync(user, Models.RoleNames.ClinicManager);
+        }
+        else
+        {
+            if (await _userManager.IsInRoleAsync(user, Models.RoleNames.ClinicManager))
+                await _userManager.RemoveFromRoleAsync(user, Models.RoleNames.ClinicManager);
+
+            var remainingRoles = await _userManager.GetRolesAsync(user);
+            if (remainingRoles.Count == 0)
+                await _userManager.AddToRoleAsync(user, Models.RoleNames.Member);
+        }
+
         await _userManager.UpdateAsync(user);
+        await _userManager.UpdateSecurityStampAsync(user);
+        await _db.SaveChangesAsync(ct);
 
-        if (clinicId.HasValue && !await _userManager.IsInRoleAsync(user, Models.RoleNames.ClinicManager))
-            await _userManager.AddToRoleAsync(user, Models.RoleNames.ClinicManager);
-
-        return ServiceResult.Ok("Klinik yöneticisi ataması güncellendi.");
+        return ServiceResult.Ok(clinicId.HasValue
+            ? "Klinik yöneticisi ataması kaydedildi."
+            : "Klinik yöneticisi ataması ve rol etiketi kaldırıldı.");
     }
 }
 

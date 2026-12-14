@@ -65,7 +65,7 @@ public class ConsultationNoteUpsertInput
     [Display(Name = "Klinik İçi Gizli Not (Yalnız Hekim ve Yönetime Görünür)")]
     public string? InternalNotes { get; set; }
 
-    [Range(typeof(decimal), "0.01", "250", ErrorMessage = "Kilo 0,01–250 kg aralığında olmalıdır.")]
+    [Range(typeof(decimal), "0.01", "250", ParseLimitsInInvariantCulture = true, ErrorMessage = "Kilo 0,01–250 kg aralığında olmalıdır.")]
     [Display(Name = "Muayene Sırasındaki Kilo (kg)")]
     public decimal? RecordedWeightKg { get; set; }
 

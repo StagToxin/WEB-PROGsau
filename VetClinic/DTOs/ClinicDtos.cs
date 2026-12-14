@@ -137,7 +137,7 @@ public class MedicalServiceUpsertInput
     public int DurationMinutes { get; set; } = 30;
 
     [Required(ErrorMessage = "Ücret zorunludur.")]
-    [Range(typeof(decimal), "0", "250000", ErrorMessage = "Ücret 0 ile 250.000 ₺ arasında olmalıdır.")]
+    [Range(typeof(decimal), "0", "250000", ParseLimitsInInvariantCulture = true, ErrorMessage = "Ücret 0 ile 250.000 ₺ arasında olmalıdır.")]
     [Display(Name = "Ücret (₺)")]
     public decimal BasePrice { get; set; } = 500m;
 
