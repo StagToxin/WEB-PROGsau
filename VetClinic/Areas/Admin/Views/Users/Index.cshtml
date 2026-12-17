@@ -1,0 +1,68 @@
+@model IReadOnlyList<VetClinic.Services.UserSummaryDto>
+@{
+    ViewData["Title"] = "Kullanıcılar ve Klinik Yöneticisi Atamaları";
+    var clinics = ViewBag.Clinics as IReadOnlyList<ClinicDto> ?? [];
+}
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr>
+                    <th>Ad Soyad</th>
+                    <th>E-posta</th>
+                    <th>Roller</th>
+                    <th>2FA / Kilit</th>
+                    <th>Yönettiği Klinik Ataması</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@u.FullName</td>
+                        <td>@u.Email</td>
+                        <td>
+                            @foreach (var r in u.Roles)
+                            {
+                                <span class="badge bg-teal-lt me-1">@r</span>
+                            }
+                        </td>
+                        <td class="small">
+                            @(u.TwoFactorEnabled ? "2FA Aktif" : "Standart")
+                            @if (u.IsLockedOut)
+                            {
+                                <span class="badge bg-danger-lt ms-1">Kilitli</span>
+                            }
+                        </td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                <form asp-action="AssignClinicManager" method="post" class="d-flex gap-2">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="userId" value="@u.Id" />
+                                    <select name="clinicId" class="form-select form-select-sm" style="max-width:240px;">
+                                        <option value="">Atama Yok</option>
+                                        @foreach (var c in clinics)
+                                        {
+                                            <option value="@c.Id" selected="@(u.ManagedClinicId == c.Id)">@c.Name</option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Kaydet</button>
+                                </form>
+                                @if (u.ManagedClinicId.HasValue || u.Roles.Contains(RoleNames.ClinicManager))
+                                {
+                                    <form asp-action="AssignClinicManager" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="userId" value="@u.Id" />
+                                        <input type="hidden" name="clinicId" value="" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Atamayı Kaldır</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

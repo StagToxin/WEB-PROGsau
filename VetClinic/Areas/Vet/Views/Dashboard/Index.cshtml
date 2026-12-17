@@ -1,0 +1,84 @@
+@model IReadOnlyList<AppointmentDto>
+@{
+    ViewData["Title"] = "Veteriner Hekim Çalışma Takvimi";
+    var pending = Model.Where(a => a.Status == AppointmentStatus.Pending).OrderBy(a => a.StartTime).ToList();
+}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title mb-0">FullCalendar Haftalık / Aylık Randevu Takvimi</h3>
+            </div>
+            <div class="card-body">
+                <div id="vetCalendar"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="card-title mb-0">Onay Bekleyen Randevular</h3>
+                <span class="badge bg-warning-lt">@pending.Count</span>
+            </div>
+            <div class="list-group list-group-flush">
+                @if (pending.Count == 0)
+                {
+                    <div class="list-group-item text-muted small py-3">Onay bekleyen randevunuz bulunmuyor.</div>
+                }
+                @foreach (var a in pending)
+                {
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <div class="fw-semibold">@a.PetName (@a.PetSpecies)</div>
+                            <span class="badge bg-teal-lt">@a.ChannelDisplay</span>
+                        </div>
+                        <div class="small text-muted">@a.ServiceName · @a.StartTime.ToString("dd.MM.yyyy HH:mm")</div>
+                        @if (!string.IsNullOrWhiteSpace(a.OwnerNotes))
+                        {
+                            <div class="small mt-1">Not: @a.OwnerNotes</div>
+                        }
+                        <div class="mt-2 d-flex gap-2">
+                            <form asp-controller="Appointments" asp-action="Approve" asp-route-id="@a.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-primary">Onayla</button>
+                            </form>
+                            <a asp-controller="Appointments" asp-action="Consult" asp-route-id="@a.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@@6.1.15/index.global.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const calendarEl = document.getElementById("vetCalendar");
+            const calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: "dayGridMonth",
+                locale: "tr",
+                firstDay: 1,
+                headerToolbar: {
+                    left: "prev,next today",
+                    center: "title",
+                    right: "dayGridMonth,timeGridWeek,timeGridDay"
+                },
+                buttonText: {
+                    today: "Bugün",
+                    month: "Ay",
+                    week: "Hafta",
+                    day: "Gün"
+                },
+                slotMinTime: "08:30:00",
+                slotMaxTime: "19:30:00",
+                events: "/Vet/Dashboard/CalendarEvents",
+                height: 580
+            });
+            calendar.render();
+        });
+    </script>
+}

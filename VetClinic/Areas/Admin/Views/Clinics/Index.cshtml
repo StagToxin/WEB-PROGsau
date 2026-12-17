@@ -1,0 +1,47 @@
+@model IReadOnlyList<ClinicDto>
+@{
+    ViewData["Title"] = "Klinik Tanımlamaları ve Çalışma Saatleri";
+}
+
+@section PageActions {
+    @if (User.IsInRole(RoleNames.Admin))
+    {
+        <a asp-action="Create" class="btn btn-primary">+ Yeni Klinik Ekle</a>
+    }
+}
+
+<div class="row row-cards">
+    @foreach (var c in Model)
+    {
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <h3 class="card-title mb-0">@c.Name</h3>
+                            <div class="text-muted small">@c.District / @c.City · @c.VeterinarianCount Aktif Hekim</div>
+                        </div>
+                        <span class="badge @(c.IsActive ? "bg-teal-lt" : "bg-secondary-lt")">
+                            @(c.IsActive ? "Aktif" : "Pasif")
+                        </span>
+                    </div>
+                    <p class="text-muted small mb-2">@c.Description</p>
+                    <div class="small mb-1"><strong>Adres:</strong> @c.Address</div>
+                    <div class="small mb-3"><strong>İletişim:</strong> @c.Phone · @c.Email</div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <a asp-action="Schedule" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">🕒 Çalışma Saatleri & Kapalı Günler</a>
+                        <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                        @if (User.IsInRole(RoleNames.Admin))
+                        {
+                            <form asp-action="Delete" asp-route-id="@c.Id" method="post" onsubmit="return confirm('Bu kliniği pasife almak istediğinize emin misiniz?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

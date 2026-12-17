@@ -1,0 +1,99 @@
+@model AppointmentDto
+@{
+    ViewData["Title"] = $"Randevu Detayı #{Model.Id}";
+}
+
+@section PageActions {
+    <a asp-action="Index" class="btn btn-outline-secondary">← Randevulara Dön</a>
+}
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="card-title mb-0">Randevu Bilgileri</h3>
+                <span class="badge bg-@(Model.StatusBadgeColor)-lt">@Model.StatusDisplay</span>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Evcil Hayvan</dt>
+                    <dd class="col-sm-8">@Model.PetName (@Model.PetSpecies / @Model.PetBreed)</dd>
+                    <dt class="col-sm-4">Hayvan Sahibi</dt>
+                    <dd class="col-sm-8">@Model.OwnerName (@Model.OwnerEmail)</dd>
+                    <dt class="col-sm-4">Klinik</dt>
+                    <dd class="col-sm-8">@Model.ClinicName</dd>
+                    <dt class="col-sm-4">Veteriner Hekim</dt>
+                    <dd class="col-sm-8">@Model.VeterinarianTitle @Model.VeterinarianName</dd>
+                    <dt class="col-sm-4">Hizmet</dt>
+                    <dd class="col-sm-8">@Model.ServiceName (@Model.DurationMinutes dk)</dd>
+                    <dt class="col-sm-4">Kayıtlı Ücret</dt>
+                    <dd class="col-sm-8 fw-bold">@Model.SnapshotPrice.ToString("N2") ₺</dd>
+                    <dt class="col-sm-4">Tarih & Saat</dt>
+                    <dd class="col-sm-8">@Model.StartTime.ToString("dd.MM.yyyy HH:mm") – @Model.EndTime.ToString("HH:mm")</dd>
+                    <dt class="col-sm-4">Kanal</dt>
+                    <dd class="col-sm-8">@Model.ChannelDisplay</dd>
+                    <dt class="col-sm-4">Sahip Notu</dt>
+                    <dd class="col-sm-8">@(Model.OwnerNotes ?? "—")</dd>
+                </dl>
+
+                @if (Model.Status == AppointmentStatus.Pending || Model.Status == AppointmentStatus.Approved)
+                {
+                    <hr />
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        @if (Model.Status == AppointmentStatus.Pending)
+                        {
+                            <form asp-action="Approve" asp-route-id="@Model.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-primary">Randevuyu Onayla</button>
+                            </form>
+                        }
+                    </div>
+
+                    <form asp-action="Reject" asp-route-id="@Model.Id" method="post" class="border rounded p-3">
+                        @Html.AntiForgeryToken()
+                        <label class="form-label fw-semibold text-danger">Randevuyu Reddet (Gerekçe Zorunlu)</label>
+                        <div class="input-group">
+                            <input type="text" name="rejectionReason" class="form-control" placeholder="Red gerekçesini yazınız..." required minlength="3" />
+                            <button type="submit" class="btn btn-outline-danger">Reddet</button>
+                        </div>
+                    </form>
+                }
+
+                @if (User.IsInRole(RoleNames.Admin))
+                {
+                    <hr />
+                    <form asp-action="Delete" asp-route-id="@Model.Id" method="post"
+                          onsubmit="return confirm('Bu randevuyu arşivleyerek silmek istediğinize emin misiniz?');">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Kaydı Sil (Admin)</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        @if (Model.ConsultationNote is not null)
+        {
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title mb-0">Muayene Notu</h3>
+                </div>
+                <div class="card-body">
+                    <p><strong>Şikayet:</strong> @Model.ConsultationNote.ChiefComplaint</p>
+                    <p><strong>Bulgular:</strong> @Model.ConsultationNote.PhysicalExamFindings</p>
+                    <p><strong>Teşhis:</strong> @Model.ConsultationNote.Diagnosis</p>
+                    <p><strong>Tedavi:</strong> @Model.ConsultationNote.TreatmentApplied</p>
+                    <p><strong>Reçete:</strong> @(Model.ConsultationNote.Prescription ?? "—")</p>
+                    <p><strong>Sahip Önerisi:</strong> @(Model.ConsultationNote.OwnerRecommendations ?? "—")</p>
+                    @if (!string.IsNullOrWhiteSpace(Model.ConsultationNote.InternalNotes))
+                    {
+                        <div class="alert alert-warning mb-0">
+                            <strong>Klinik İçi Gizli Not:</strong> @Model.ConsultationNote.InternalNotes
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
