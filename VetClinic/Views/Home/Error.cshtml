@@ -1,0 +1,12 @@
+@{
+    ViewData["Title"] = "Bir Sorun Oluştu";
+    int code = ViewBag.StatusCode ?? 500;
+}
+<div class="card my-5 mx-auto" style="max-width:560px;">
+    <div class="card-body text-center py-5">
+        <div class="display-5 mb-2">⚠️ @code</div>
+        <h2 class="mb-2">@(code == 404 ? "Aradığınız Sayfa Bulunamadı" : "İşlem Sırasında Beklenmeyen Bir Hata Oluştu")</h2>
+        <p class="text-muted mb-4">Lütfen adresi kontrol ediniz veya ana sayfaya dönerek işleminizi tekrar deneyiniz.</p>
+        <a href="/" class="btn btn-primary">Ana Sayfaya Dön</a>
+    </div>
+</div>

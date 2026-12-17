@@ -1,0 +1,188 @@
+@model ProfilePageViewModel
+@{
+    Layout = "_PanelLayout";
+    ViewData["Title"] = "Profil Ayarları & MCP Kişisel Erişim Anahtarları";
+    var baseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3 class="card-title mb-0">Hesap Bilgilerim</h3>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label text-muted small">E-posta Adresi</label>
+                    <div class="fw-semibold">@Model.Email</div>
+                    <div class="mt-1">
+                        @foreach (var r in Model.Roles)
+                        {
+                            <span class="badge bg-teal-lt me-1">@r</span>
+                        }
+                    </div>
+                </div>
+
+                <form asp-action="UpdateProfile" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label asp-for="Profile.FullName" class="form-label"></label>
+                        <input asp-for="Profile.FullName" class="form-control" />
+                        <span asp-validation-for="Profile.FullName" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Profile.PhoneNumber" class="form-label"></label>
+                        <input asp-for="Profile.PhoneNumber" class="form-control" />
+                        <span asp-validation-for="Profile.PhoneNumber" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Bilgileri Kaydet</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3 class="card-title mb-0">Şifre Değiştir & İsteğe Bağlı 2FA</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="ChangePassword" method="post" class="mb-3 pb-3 border-bottom">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <label asp-for="PasswordInput.CurrentPassword" class="form-label"></label>
+                        <input asp-for="PasswordInput.CurrentPassword" class="form-control" />
+                    </div>
+                    <div class="mb-2">
+                        <label asp-for="PasswordInput.NewPassword" class="form-label"></label>
+                        <input asp-for="PasswordInput.NewPassword" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="PasswordInput.ConfirmNewPassword" class="form-label"></label>
+                        <input asp-for="PasswordInput.ConfirmNewPassword" class="form-control" />
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Şifremi Güncelle</button>
+                </form>
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-semibold">İki Aşamalı Doğrulama (2FA)</div>
+                        <div class="text-muted small">Durum: @(Model.TwoFactorEnabled ? "Aktif" : "İsteğe bağlı (Kapalı)")</div>
+                    </div>
+                    <form asp-action="ToggleTwoFactor" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm @(Model.TwoFactorEnabled ? "btn-outline-danger" : "btn-outline-secondary")">
+                            @(Model.TwoFactorEnabled ? "Kapat" : "Etkinleştir")
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title mb-0">🤖 MCP (Model Context Protocol) Kişisel Erişim Anahtarları</h3>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small">
+                    VS Code Copilot / Claude Desktop / MCP Inspector üzerinden hesabınıza ait evcil hayvanları, aşı takvimini ve randevuları güvenle yönetmek için kişisel <code>Bearer</code> anahtarı üretin. Anahtarın veritabanında yalnızca <strong>SHA-256 özeti (hash)</strong> saklanır.
+                </p>
+
+                @if (!string.IsNullOrWhiteSpace(Model.NewlyCreatedPlainToken))
+                {
+                    <div class="alert alert-warning">
+                        <div class="fw-bold mb-1">Yeni Erişim Anahtarınız (Yalnızca bir kez gösterilir!):</div>
+                        <div class="input-group mb-2">
+                            <input type="text" id="newPatValue" class="form-control font-monospace" readonly value="@Model.NewlyCreatedPlainToken" />
+                            <button type="button" class="btn btn-primary" data-pk-copy="newPatValue">Kopyala</button>
+                        </div>
+                        <div class="small fw-semibold mb-1">VS Code <code>.vscode/mcp.json</code> Örnek Yapılandırması:</div>
+                        <pre id="vscodeMcpSnippet" class="p-2 rounded border small mb-1">{
+  "servers": {
+    "patiklinik": {
+      "type": "http",
+      "url": "@baseUrl/mcp",
+      "headers": {
+        "Authorization": "Bearer @Model.NewlyCreatedPlainToken"
+      }
+    }
+  }
+}</pre>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-pk-copy="vscodeMcpSnippet">JSON Yapılandırmasını Kopyala</button>
+                    </div>
+                }
+
+                <form asp-action="CreateToken" method="post" class="row g-2 align-items-end mb-4">
+                    @Html.AntiForgeryToken()
+                    <div class="col-md-6">
+                        <label class="form-label">Anahtar Açıklaması</label>
+                        <input asp-for="NewTokenInput.Name" class="form-control" placeholder="VS Code MCP İstemcisi" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Geçerlilik (Gün)</label>
+                        <input asp-for="NewTokenInput.ValidDays" type="number" min="1" max="365" class="form-control" />
+                    </div>
+                    <div class="col-md-3 d-grid">
+                        <button type="submit" class="btn btn-primary">Yeni Anahtar Üret</button>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-vcenter">
+                        <thead>
+                            <tr>
+                                <th>Ad</th>
+                                <th>Önek</th>
+                                <th>Bitiş Tarihi</th>
+                                <th>Son Kullanım</th>
+                                <th>Durum</th>
+                                <th class="text-end">İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Tokens.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-3">Henüz oluşturulmuş kişisel erişim anahtarınız bulunmuyor.</td>
+                                </tr>
+                            }
+                            @foreach (var t in Model.Tokens)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@t.Name</td>
+                                    <td><code>@(t.TokenPrefix)...</code></td>
+                                    <td class="small">@t.ExpiresAt.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                                    <td class="small text-muted">@(t.LastUsedAt.HasValue ? t.LastUsedAt.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "—")</td>
+                                    <td>
+                                        @if (t.IsActive)
+                                        {
+                                            <span class="badge bg-teal-lt">Aktif</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger-lt">İptal / Süresi Doldu</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        @if (t.IsActive)
+                                        {
+                                            <form asp-action="RevokeToken" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="tokenId" value="@t.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">İptal Et</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

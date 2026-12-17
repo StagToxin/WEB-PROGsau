@@ -1,0 +1,168 @@
+@model PetDto
+@{
+    ViewData["Title"] = $"{Model.Name} — Dijital Sağlık & Aşı Dosyası";
+    var schedule = ViewBag.Schedule as PetVaccinationScheduleDto;
+    var appointments = ViewBag.Appointments as IReadOnlyList<AppointmentDto> ?? [];
+}
+
+@section PageActions {
+    <div class="d-flex gap-2">
+        <a asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@Model.Id" class="btn btn-outline-primary">+ Aşı Kaydı Ekle</a>
+        <a asp-controller="Appointments" asp-action="Book" asp-route-petId="@Model.Id" class="btn btn-primary">+ Randevu Al</a>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    @if (!string.IsNullOrWhiteSpace(Model.PhotoUrl))
+                    {
+                        <img src="@Model.PhotoUrl" alt="@Model.Name" class="pk-pet-avatar" />
+                    }
+                    else
+                    {
+                        <span class="pk-pet-avatar">@Model.Name[..1]</span>
+                    }
+                    <div>
+                        <h3 class="card-title mb-0">@Model.Name</h3>
+                        <div class="text-muted small">@Model.Species · @Model.Breed</div>
+                    </div>
+                </div>
+                <p class="mb-1"><strong>Cinsiyet:</strong> @Model.Gender</p>
+                <p class="mb-1"><strong>Doğum Tarihi:</strong> @Model.BirthDate.ToString("dd.MM.yyyy") (@Model.AgeDisplay)</p>
+                <p class="mb-1"><strong>Güncel Kilo:</strong> @Model.CurrentWeightKg.ToString("N2") kg</p>
+                <p class="mb-1"><strong>Mikroçip:</strong> @(Model.MicrochipNumber ?? "—")</p>
+                <p class="mb-0"><strong>Notlar:</strong> @(Model.Notes ?? "—")</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title mb-0">Kilo Takip Geçmişi</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="AddWeight" method="post" class="row g-2 mb-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="PetId" value="@Model.Id" />
+                    <div class="col-5">
+                        <input type="text" name="WeightKg" class="form-control form-control-sm" placeholder="Kilo (kg)" required />
+                    </div>
+                    <div class="col-7">
+                        <div class="input-group input-group-sm">
+                            <input type="text" name="Note" class="form-control" placeholder="Not" />
+                            <button type="submit" class="btn btn-primary">Kaydet</button>
+                        </div>
+                    </div>
+                </form>
+
+                <ul class="list-group list-group-flush">
+                    @foreach (var w in Model.WeightHistory)
+                    {
+                        <li class="list-group-item px-0 d-flex justify-content-between align-items-center small">
+                            <div>
+                                <div class="fw-semibold">@w.WeightKg.ToString("N2") kg</div>
+                                <div class="text-muted">@w.MeasuredAt.ToLocalTime().ToString("dd.MM.yyyy") — @(w.Note ?? "")</div>
+                            </div>
+                            <form asp-action="DeleteWeight" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="weightLogId" value="@w.Id" />
+                                <input type="hidden" name="petId" value="@Model.Id" />
+                                <button type="submit" class="btn btn-sm btn-ghost-danger text-danger">Sil</button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3 class="card-title mb-0">Aşı Kayıtları ve Sonraki Doz Takvimi</h3>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead>
+                        <tr>
+                            <th>Aşı Adı</th>
+                            <th>Yapıldığı Tarih</th>
+                            <th>Bir Sonraki Doz</th>
+                            <th>Not</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (schedule == null || schedule.PastVaccinations.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-3">Kayıtlı aşı bulunmuyor.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var v in schedule.PastVaccinations)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@v.VaccineName</td>
+                                    <td>@v.AdministeredDate.ToString("dd.MM.yyyy")</td>
+                                    <td>
+                                        @if (v.NextDoseDate.HasValue)
+                                        {
+                                            <span class="badge @(v.IsOverdue ? "bg-danger-lt" : v.IsUpcoming ? "bg-warning-lt" : "bg-teal-lt")">
+                                                @v.NextDoseDate.Value.ToString("dd.MM.yyyy")
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span>—</span>
+                                        }
+                                    </td>
+                                    <td class="small text-muted">@(v.Notes ?? "—")</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title mb-0">Tamamlanan Muayene Notları ve Randevu Geçmişi</h3>
+            </div>
+            <div class="list-group list-group-flush">
+                @if (appointments.Count == 0)
+                {
+                    <div class="list-group-item text-muted small py-3">Randevu kaydı bulunmuyor.</div>
+                }
+                @foreach (var a in appointments)
+                {
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <div class="fw-semibold">@a.StartTime.ToString("dd.MM.yyyy HH:mm") — @a.ServiceName (@a.ClinicName)</div>
+                            <span class="badge bg-@(a.StatusBadgeColor)-lt">@a.StatusDisplay</span>
+                        </div>
+                        <div class="text-muted small mb-2">Hekim: @a.VeterinarianTitle @a.VeterinarianName</div>
+
+                        @if (a.ConsultationNote is not null)
+                        {
+                            <div class="p-3 rounded border small" style="background-color:var(--pk-ivory-elevated);">
+                                <div class="mb-1"><strong>Teşhis:</strong> @a.ConsultationNote.Diagnosis</div>
+                                <div class="mb-1"><strong>Bulgular:</strong> @a.ConsultationNote.PhysicalExamFindings</div>
+                                <div class="mb-1"><strong>Uygulanan Tedavi:</strong> @a.ConsultationNote.TreatmentApplied</div>
+                                @if (!string.IsNullOrWhiteSpace(a.ConsultationNote.Prescription))
+                                {
+                                    <div class="mb-1"><strong>Reçete:</strong> @a.ConsultationNote.Prescription</div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(a.ConsultationNote.OwnerRecommendations))
+                                {
+                                    <div><strong>Hekim Önerisi:</strong> @a.ConsultationNote.OwnerRecommendations</div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

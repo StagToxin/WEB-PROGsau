@@ -1,0 +1,75 @@
+@model AppointmentDto
+@{
+    ViewData["Title"] = $"Randevu Detayı #{Model.Id}";
+}
+
+@section PageActions {
+    <a asp-action="Index" class="btn btn-outline-secondary">← Randevularıma Dön</a>
+}
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="card-title mb-0">Randevu Özeti</h3>
+                <span class="badge bg-@(Model.StatusBadgeColor)-lt">@Model.StatusDisplay</span>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Evcil Hayvan</dt>
+                    <dd class="col-sm-8">@Model.PetName (@Model.PetSpecies / @Model.PetBreed)</dd>
+                    <dt class="col-sm-4">Klinik</dt>
+                    <dd class="col-sm-8">@Model.ClinicName</dd>
+                    <dt class="col-sm-4">Veteriner Hekim</dt>
+                    <dd class="col-sm-8">@Model.VeterinarianTitle @Model.VeterinarianName</dd>
+                    <dt class="col-sm-4">Hizmet & Süre</dt>
+                    <dd class="col-sm-8">@Model.ServiceName (@Model.DurationMinutes dk)</dd>
+                    <dt class="col-sm-4">Ücret</dt>
+                    <dd class="col-sm-8 fw-bold">@Model.SnapshotPrice.ToString("N2") ₺</dd>
+                    <dt class="col-sm-4">Tarih & Saat</dt>
+                    <dd class="col-sm-8">@Model.StartTime.ToString("dd.MM.yyyy HH:mm") – @Model.EndTime.ToString("HH:mm")</dd>
+                    <dt class="col-sm-4">Oluşturma Kanalı</dt>
+                    <dd class="col-sm-8">@Model.ChannelDisplay</dd>
+                    <dt class="col-sm-4">Randevu Notunuz</dt>
+                    <dd class="col-sm-8">@(Model.OwnerNotes ?? "—")</dd>
+                </dl>
+
+                @if (!string.IsNullOrWhiteSpace(Model.RejectionReason))
+                {
+                    <div class="alert alert-danger mt-3 mb-0">
+                        <strong>Red Gerekçesi:</strong> @Model.RejectionReason
+                    </div>
+                }
+
+                @if (Model.Status == AppointmentStatus.Pending || Model.Status == AppointmentStatus.Approved)
+                {
+                    <hr />
+                    <form asp-action="Cancel" asp-route-id="@Model.Id" method="post"
+                          onsubmit="return confirm('Randevunuzu iptal etmek istediğinize emin misiniz?');">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-danger">Randevuyu İptal Et</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        @if (Model.ConsultationNote is not null)
+        {
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title mb-0">Veteriner Hekim Muayene Sonucu</h3>
+                </div>
+                <div class="card-body">
+                    <p><strong>Şikayet / Başvuru:</strong> @Model.ConsultationNote.ChiefComplaint</p>
+                    <p><strong>Muayene Bulguları:</strong> @Model.ConsultationNote.PhysicalExamFindings</p>
+                    <p><strong>Teşhis:</strong> @Model.ConsultationNote.Diagnosis</p>
+                    <p><strong>Uygulanan Tedavi:</strong> @Model.ConsultationNote.TreatmentApplied</p>
+                    <p><strong>Reçete / İlaçlar:</strong> @(Model.ConsultationNote.Prescription ?? "—")</p>
+                    <p class="mb-0"><strong>Hekim Önerileri:</strong> @(Model.ConsultationNote.OwnerRecommendations ?? "—")</p>
+                </div>
+            </div>
+        }
+    </div>
+</div>

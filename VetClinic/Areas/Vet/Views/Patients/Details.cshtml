@@ -1,0 +1,190 @@
+@model PetDto
+@{
+    ViewData["Title"] = $"Hasta Dosyası: {Model.Name} ({Model.Species})";
+    var schedule = ViewBag.Schedule as PetVaccinationScheduleDto;
+    var catalog = ViewBag.Catalog as IReadOnlyList<VaccineCatalogItemDto> ?? [];
+    var petAppts = ViewBag.PetAppointments as IReadOnlyList<AppointmentDto> ?? [];
+}
+
+@section PageActions {
+    <a asp-action="Index" class="btn btn-outline-secondary">← Hasta Listesine Dön</a>
+}
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h3 class="card-title">@Model.Name</h3>
+                <p class="mb-1"><strong>Tür / Irk:</strong> @Model.Species / @Model.Breed (@Model.Gender)</p>
+                <p class="mb-1"><strong>Doğum Tarihi:</strong> @Model.BirthDate.ToString("dd.MM.yyyy") (@Model.AgeDisplay)</p>
+                <p class="mb-1"><strong>Güncel Kilo:</strong> @Model.CurrentWeightKg.ToString("N2") kg</p>
+                <p class="mb-1"><strong>Mikroçip:</strong> @(Model.MicrochipNumber ?? "—")</p>
+                <p class="mb-1"><strong>Sahibi:</strong> @Model.OwnerName (@Model.OwnerEmail)</p>
+                <p class="mb-0"><strong>Notlar:</strong> @(Model.Notes ?? "—")</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title mb-0">Kilo Geçmişi & Yeni Tartım</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="AddWeight" method="post" class="row g-2 mb-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="PetId" value="@Model.Id" />
+                    <div class="col-5">
+                        <input type="text" name="WeightKg" class="form-control form-control-sm" placeholder="Kilo (kg)" required />
+                    </div>
+                    <div class="col-7">
+                        <div class="input-group input-group-sm">
+                            <input type="text" name="Note" class="form-control" placeholder="Not" />
+                            <button type="submit" class="btn btn-primary">Ekle</button>
+                        </div>
+                    </div>
+                </form>
+
+                <ul class="list-group list-group-flush">
+                    @foreach (var w in Model.WeightHistory)
+                    {
+                        <li class="list-group-item px-0 d-flex justify-content-between small">
+                            <span>@w.MeasuredAt.ToLocalTime().ToString("dd.MM.yyyy") — @(w.Note ?? "Tartım")</span>
+                            <strong>@w.WeightKg.ToString("N2") kg</strong>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3 class="card-title mb-0">Yeni Aşı Kaydı Ekle (Katalog veya Hekime Özel Serbest Ad)</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="AddVaccination" method="post" class="row g-2 align-items-end">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="PetId" value="@Model.Id" />
+                    <div class="col-md-5">
+                        <label class="form-label">Katalogdan Seç</label>
+                        <select name="VaccineCatalogItemId" id="vetCatalogSelect" class="form-select">
+                            <option value="">— Serbest Aşı Adı Gireceğim —</option>
+                            @foreach (var c in catalog)
+                            {
+                                <option value="@c.Id" data-days="@c.DefaultIntervalDays">@c.Name (@c.DefaultIntervalDays gün)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Katalog Dışı Özel Aşı Adı</label>
+                        <input type="text" name="CustomVaccineName" class="form-control" placeholder="Örn: Özel Kuduz Titrasyonu" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Seri / Lot No</label>
+                        <input type="text" name="BatchNumber" class="form-control" placeholder="LOT-2026" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Yapıldığı Tarih</label>
+                        <input type="date" name="AdministeredDate" id="vetAdminDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Sonraki Doz Tarihi</label>
+                        <input type="date" name="NextDoseDate" id="vetNextDate" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">İlişkili Randevu (Opsiyonel)</label>
+                        <select name="AppointmentId" class="form-select">
+                            <option value="">Bağlama</option>
+                            @foreach (var ap in petAppts)
+                            {
+                                <option value="@ap.Id">#@ap.Id — @ap.StartTime.ToString("dd.MM.yyyy") (@ap.ServiceName)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-9">
+                        <input type="text" name="Notes" class="form-control" placeholder="Uygulama bölgesi / gözlem notu..." />
+                    </div>
+                    <div class="col-md-3 d-grid">
+                        <button type="submit" class="btn btn-primary">Aşı Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title mb-0">Aşı Geçmişi ve Yaklaşan Dozlar</h3>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead>
+                        <tr>
+                            <th>Aşı Adı</th>
+                            <th>Yapıldığı Tarih</th>
+                            <th>Sonraki Doz</th>
+                            <th>Seri No</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (schedule == null || schedule.PastVaccinations.Count == 0)
+                        {
+                            <tr><td colspan="5" class="text-center text-muted py-3">Kayıtlı aşı bulunmuyor.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var v in schedule.PastVaccinations)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@v.VaccineName</td>
+                                    <td>@v.AdministeredDate.ToString("dd.MM.yyyy")</td>
+                                    <td>
+                                        @if (v.NextDoseDate.HasValue)
+                                        {
+                                            <span class="badge @(v.IsOverdue ? "bg-danger-lt" : v.IsUpcoming ? "bg-warning-lt" : "bg-teal-lt")">
+                                                @v.NextDoseDate.Value.ToString("dd.MM.yyyy")
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </td>
+                                    <td class="small text-muted">@(v.BatchNumber ?? "—")</td>
+                                    <td class="text-end">
+                                        <form asp-action="DeleteVaccination" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@v.Id" />
+                                            <input type="hidden" name="petId" value="@Model.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const sel = document.getElementById("vetCatalogSelect");
+            const adm = document.getElementById("vetAdminDate");
+            const nxt = document.getElementById("vetNextDate");
+            function recalc() {
+                const opt = sel.options[sel.selectedIndex];
+                const days = parseInt(opt?.getAttribute("data-days") || "0", 10);
+                if (!days || !adm.value) return;
+                const d = new Date(adm.value);
+                d.setDate(d.getDate() + days);
+                nxt.value = d.toISOString().slice(0, 10);
+            }
+            sel.addEventListener("change", recalc);
+            adm.addEventListener("change", recalc);
+        })();
+    </script>
+}

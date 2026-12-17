@@ -1,0 +1,154 @@
+@model HomeIndexViewModel
+@{
+    ViewData["Title"] = "Ana Sayfa";
+}
+
+<div class="pk-hero p-4 p-md-5 mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <span class="badge bg-teal-lt mb-2">Veteriner Kliniği Randevu & Dijital Aşı Takip Platformu</span>
+            <h1 class="display-6 fw-bold mb-3">Sevimli Dostlarınızın Sağlığı, Aşı Takvimi ve Randevuları Tek Merkezde</h1>
+            <p class="text-muted fs-4 mb-4">
+                Uzman veteriner hekim kadromuzdan uygun saatleri anında görüntüleyin, evcil hayvanınızın muayene ve aşı geçmişini takip edin veya yapay zekâ asistanınız üzerinden <strong>MCP</strong> protokolüyle doğrudan sorgulayın.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a href="/Member/Appointments/Book" class="btn btn-primary btn-lg">Hemen Randevu Al</a>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-lg">Ücretsiz Üye Ol & Randevu Al</a>
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-outline-primary btn-lg">Giriş Yap</a>
+                }
+                <a asp-controller="Home" asp-action="Services" class="btn btn-outline-secondary btn-lg">Hizmetleri İncele</a>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="card-title mb-3">Öne Çıkan Sistem Özellikleri</h3>
+                    <div class="d-flex flex-column gap-3">
+                        <div class="d-flex align-items-start gap-3">
+                            <span class="pk-stat-icon">🕒</span>
+                            <div>
+                                <div class="fw-semibold">Akıllı Müsaitlik & Çakışma Kontrolü</div>
+                                <div class="text-muted small">Hizmet süresi, klinik çalışma aralıkları ve hekim izinleri dikkate alınarak 15 dk adımlı randevu planlama.</div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-start gap-3">
+                            <span class="pk-stat-icon">💉</span>
+                            <div>
+                                <div class="fw-semibold">Dijital Aşı Karnesi & Kilo Geçmişi</div>
+                                <div class="text-muted small">Otomatik sonraki doz hatırlatmaları, seri numarası takibi ve muayene geçmişi.</div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-start gap-3">
+                            <span class="pk-stat-icon">🤖</span>
+                            <div>
+                                <div class="fw-semibold">MCP Yapay Zekâ Entegrasyonu</div>
+                                <div class="text-muted small">VS Code veya Claude üzerinden <em>"Pamuk'un bir sonraki aşısı ne zaman?"</em> sorusuna canlı yanıt.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Hizmet Veren Kliniklerimiz</h2>
+    </div>
+    <div class="row row-cards">
+        @foreach (var clinic in Model.Clinics)
+        {
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge bg-teal-lt">@clinic.District / @clinic.City</span>
+                            <span class="text-muted small">@clinic.VeterinarianCount Hekim</span>
+                        </div>
+                        <h3 class="card-title mb-1">@clinic.Name</h3>
+                        <p class="text-muted small mb-2">@clinic.Description</p>
+                        <div class="small mb-1"><strong>Adres:</strong> @clinic.Address</div>
+                        <div class="small mb-2"><strong>Tel:</strong> @clinic.Phone</div>
+                        <div class="border-top pt-2 mt-2">
+                            <div class="small fw-semibold mb-1">Çalışma Saatleri (Özet):</div>
+                            @foreach (var wh in clinic.WorkingHours.Where(x => x.DayOfWeek == DayOfWeek.Monday || x.DayOfWeek == DayOfWeek.Saturday))
+                            {
+                                <span class="badge bg-secondary-lt me-1 mb-1">
+                                    @wh.DayNameTr: @(wh.IsClosed ? "Kapalı" : $"{wh.StartTime}-{wh.EndTime}")
+                                </span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="card-title mb-0">Başlıca Klinik Hizmetlerimiz</h3>
+                <a asp-action="Services" class="btn btn-sm btn-outline-primary">Tümünü Gör</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead>
+                        <tr>
+                            <th>Hizmet</th>
+                            <th>Kategori</th>
+                            <th>Süre</th>
+                            <th class="text-end">Ücret</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var srv in Model.FeaturedServices)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@srv.Name</td>
+                                <td><span class="badge bg-teal-lt">@srv.Category</span></td>
+                                <td>@srv.DurationMinutes dk</td>
+                                <td class="text-end fw-semibold">@srv.BasePrice.ToString("N2") ₺</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="card-title mb-0">Uzman Veteriner Hekimlerimiz</h3>
+                <a asp-action="Veterinarians" class="btn btn-sm btn-outline-primary">Tüm Kadro</a>
+            </div>
+            <div class="list-group list-group-flush">
+                @foreach (var vet in Model.FeaturedVeterinarians)
+                {
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold">@vet.Title @vet.FullName</div>
+                                <div class="text-muted small">@vet.ClinicName · @vet.YearsOfExperience Yıl Deneyim</div>
+                                <div class="mt-1">
+                                    @foreach (var sp in vet.Specialties)
+                                    {
+                                        <span class="badge bg-teal-lt me-1">@sp</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

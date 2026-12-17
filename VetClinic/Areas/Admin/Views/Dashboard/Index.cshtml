@@ -1,0 +1,264 @@
+@model DashboardSummaryDto
+@{
+    ViewData["Title"] = User.IsInRole(RoleNames.Admin) ? "Yönetim Özeti & Finansal Ciro Raporları" : "Klinik Yönetim Özeti & Raporlar";
+    var clinics = ViewBag.Clinics as IReadOnlyList<ClinicDto> ?? [];
+    var audits = ViewBag.RecentAudits as IReadOnlyList<VetClinic.Models.AuditLog> ?? [];
+    bool isAdmin = User.IsInRole(RoleNames.Admin);
+}
+
+<div class="row row-cards mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card">
+            <div class="card-body d-flex align-items-center gap-3">
+                <span class="pk-stat-icon">🏥</span>
+                <div>
+                    <div class="text-muted small">Aktif Klinik / Hekim</div>
+                    <div class="fs-2 fw-bold">@Model.TotalClinics Klinik · @Model.TotalVeterinarians Hekim</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card">
+            <div class="card-body d-flex align-items-center gap-3">
+                <span class="pk-stat-icon">🐾</span>
+                <div>
+                    <div class="text-muted small">Kayıtlı Evcil Hayvan</div>
+                    <div class="fs-2 fw-bold">@Model.TotalPets</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card">
+            <div class="card-body d-flex align-items-center gap-3">
+                <span class="pk-stat-icon">⏳</span>
+                <div>
+                    <div class="text-muted small">Onay Bekleyen / Toplam Randevu</div>
+                    <div class="fs-2 fw-bold">@Model.PendingAppointments / @Model.TotalAppointments</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card">
+            <div class="card-body d-flex align-items-center gap-3">
+                <span class="pk-stat-icon">💰</span>
+                <div>
+                    <div class="text-muted small">Bu Ay Kesinleşen Ciro</div>
+                    <div class="fs-2 fw-bold" style="color:var(--pk-teal)">@Model.MonthlyConfirmedRevenue.ToString("N2") ₺</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h3 class="card-title mb-0">REST API Tabanlı Hizmet Randevu & Ciro Raporu</h3>
+            <div class="text-muted small">Veriler <code>GET /api/v1/reports/services-revenue</code> uç noktasından LINQ ile filtrelenerek çekilir.</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <input type="date" id="repStart" class="form-control form-control-sm" style="width:auto;" value="@ViewBag.DefaultStart" />
+            <input type="date" id="repEnd" class="form-control form-control-sm" style="width:auto;" value="@ViewBag.DefaultEnd" />
+            <select id="repClinic" class="form-select form-select-sm" style="width:auto;">
+                @if (isAdmin)
+                {
+                    <option value="">Tüm Klinikler</option>
+                }
+                @foreach (var c in clinics)
+                {
+                    <option value="@c.Id">@c.Name</option>
+                }
+            </select>
+            <button type="button" id="btnRefreshReport" class="btn btn-sm btn-primary">Raporu Yenile</button>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row g-4 mb-4">
+            <div class="col-lg-8">
+                <h4 class="mb-2">Hizmet Türüne Göre Kesinleşen Ciro (Onaylandı + Tamamlandı)</h4>
+                <div style="height:280px;">
+                    <canvas id="revenueBarChart"></canvas>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <h4 class="mb-2">Randevu Dağılımı</h4>
+                <div style="height:280px;">
+                    <canvas id="countDoughnutChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-vcenter">
+                <thead>
+                    <tr>
+                        <th>Hizmet</th>
+                        <th>Kategori</th>
+                        <th>Toplam Randevu</th>
+                        <th>Bekliyor</th>
+                        <th>Onaylandı Cirosu</th>
+                        <th>Tamamlandı Cirosu</th>
+                        <th class="text-end">Toplam Kesinleşen Ciro</th>
+                    </tr>
+                </thead>
+                <tbody id="serviceReportBody">
+                    <tr><td colspan="7" class="text-center text-muted">Yükleniyor...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (isAdmin)
+{
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h3 class="card-title mb-0">Hekim Bazlı Ciro Dağılımı (Yalnız Admin)</h3>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-vcenter card-table">
+                        <thead>
+                            <tr>
+                                <th>Veteriner Hekim</th>
+                                <th>Klinik</th>
+                                <th>Onaylı/Tamam</th>
+                                <th class="text-end">Ciro</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vetRevenueBody">
+                            <tr><td colspan="4" class="text-center text-muted">Yükleniyor...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h3 class="card-title mb-0">Son Denetim Kayıtları (Audit Log)</h3>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-vcenter card-table">
+                        <thead>
+                            <tr>
+                                <th>Zaman</th>
+                                <th>Kullanıcı</th>
+                                <th>İşlem</th>
+                                <th>Varlık</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var log in audits)
+                            {
+                                <tr>
+                                    <td class="small text-muted">@log.CreatedAt.ToLocalTime().ToString("dd.MM HH:mm")</td>
+                                    <td class="small">@(log.UserEmail ?? "Sistem")</td>
+                                    <td><span class="badge bg-teal-lt">@log.Action</span></td>
+                                    <td class="small">@log.EntityName @(log.EntityId != null ? $"#{log.EntityId}" : "")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        let barChart = null;
+        let doughnutChart = null;
+
+        function fmtCurrency(val) {
+            return Number(val || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺";
+        }
+
+        async function loadReport() {
+            const start = document.getElementById("repStart").value;
+            const end = document.getElementById("repEnd").value;
+            const clinic = document.getElementById("repClinic").value;
+            const qs = new URLSearchParams({ startDate: start, endDate: end });
+            if (clinic) qs.append("clinicId", clinic);
+
+            const resp = await fetch("/api/v1/reports/services-revenue?" + qs.toString(), { credentials: "same-origin" });
+            if (!resp.ok) return;
+            const data = await resp.json();
+
+            const labels = data.byService.map(x => x.serviceName);
+            const revenues = data.byService.map(x => x.totalConfirmedRevenue);
+            const counts = data.byService.map(x => x.totalAppointments);
+
+            if (barChart) barChart.destroy();
+            barChart = new Chart(document.getElementById("revenueBarChart"), {
+                type: "bar",
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: "Kesinleşen Ciro (₺)",
+                        data: revenues,
+                        backgroundColor: "rgba(13, 148, 136, 0.75)",
+                        borderColor: "#0d9488",
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            if (doughnutChart) doughnutChart.destroy();
+            doughnutChart = new Chart(document.getElementById("countDoughnutChart"), {
+                type: "doughnut",
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: counts,
+                        backgroundColor: ["#0d9488", "#14b8a6", "#2dd4bf", "#0f766e", "#5eead4", "#115e59", "#99f6e4"]
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            const tbody = document.getElementById("serviceReportBody");
+            if (data.byService.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">Seçilen tarih aralığında randevu kaydı bulunamadı.</td></tr>';
+            } else {
+                tbody.innerHTML = data.byService.map(s => `
+                    <tr>
+                        <td class="fw-semibold">${s.serviceName}</td>
+                        <td><span class="badge bg-teal-lt">${s.category}</span></td>
+                        <td>${s.totalAppointments}</td>
+                        <td>${s.pendingAppointments}</td>
+                        <td>${fmtCurrency(s.approvedRevenue)}</td>
+                        <td>${fmtCurrency(s.completedRevenue)}</td>
+                        <td class="text-end fw-bold">${fmtCurrency(s.totalConfirmedRevenue)}</td>
+                    </tr>
+                `).join("");
+            }
+
+            const vetBody = document.getElementById("vetRevenueBody");
+            if (vetBody && Array.isArray(data.byVeterinarian)) {
+                vetBody.innerHTML = data.byVeterinarian.length === 0
+                    ? '<tr><td colspan="4" class="text-center text-muted py-3">Veri bulunamadı.</td></tr>'
+                    : data.byVeterinarian.map(v => `
+                        <tr>
+                            <td class="fw-semibold">${v.veterinarianName}</td>
+                            <td class="small text-muted">${v.clinicName}</td>
+                            <td>${v.approvedCount} / ${v.completedCount}</td>
+                            <td class="text-end fw-bold">${fmtCurrency(v.totalConfirmedRevenue)}</td>
+                        </tr>
+                    `).join("");
+            }
+        }
+
+        document.getElementById("btnRefreshReport").addEventListener("click", loadReport);
+        document.addEventListener("DOMContentLoaded", loadReport);
+    </script>
+}

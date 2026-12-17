@@ -1,0 +1,77 @@
+@model IReadOnlyList<VeterinarianDto>
+@{
+    ViewData["Title"] = "Veteriner Hekim Kadromuz";
+    var clinics = ViewBag.Clinics as IReadOnlyList<ClinicDto> ?? [];
+    var specialties = ViewBag.Specialties as IReadOnlyList<SpecialtyDto> ?? [];
+    int? selectedClinicId = ViewBag.SelectedClinicId;
+    int? selectedSpecialtyId = ViewBag.SelectedSpecialtyId;
+    string? search = ViewBag.Search;
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Klinik</label>
+                <select name="clinicId" class="form-select">
+                    <option value="">Tüm Klinikler</option>
+                    @foreach (var c in clinics)
+                    {
+                        <option value="@c.Id" selected="@(selectedClinicId == c.Id)">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Uzmanlık Alanı</label>
+                <select name="specialtyId" class="form-select">
+                    <option value="">Tüm Uzmanlıklar</option>
+                    @foreach (var sp in specialties)
+                    {
+                        <option value="@sp.Id" selected="@(selectedSpecialtyId == sp.Id)">@sp.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Hekim Ara</label>
+                <input type="text" name="search" value="@search" class="form-control" placeholder="Hekim veya uzmanlık adı..." />
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-primary">Filtrele</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row row-cards">
+    @foreach (var vet in Model)
+    {
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <h3 class="card-title mb-0">@vet.Title @vet.FullName</h3>
+                            <div class="text-muted small">@vet.ClinicName · Sicil: @vet.LicenseNumber</div>
+                        </div>
+                        <span class="badge bg-teal-lt">@vet.YearsOfExperience Yıl Deneyim</span>
+                    </div>
+                    <p class="text-muted small mb-2">@vet.Biography</p>
+                    <div class="mb-2">
+                        <div class="small fw-semibold mb-1">Uzmanlık Alanları:</div>
+                        @foreach (var sp in vet.Specialties)
+                        {
+                            <span class="badge bg-teal-lt me-1">@sp</span>
+                        }
+                    </div>
+                    <div class="mb-2">
+                        <div class="small fw-semibold mb-1">Sunduğu Hizmetler:</div>
+                        @foreach (var s in vet.Services)
+                        {
+                            <span class="badge bg-secondary-lt me-1 mb-1">@s</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

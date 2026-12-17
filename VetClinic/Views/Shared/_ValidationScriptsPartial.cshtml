@@ -1,0 +1,17 @@
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.21.0/dist/jquery.validate.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jquery-validation-unobtrusive@4.0.0/dist/jquery.validate.unobtrusive.min.js"></script>
+<script>
+    // tr-TR kültüründe hem virgüllü (4,20) hem noktalı (4.20) ondalık girişleri istemci tarafında doğrula
+    if (window.jQuery && $.validator) {
+        $.validator.methods.number = function (value, element) {
+            return this.optional(element) || /^-?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:[.,]\d+)?$/.test(value);
+        };
+        $.validator.methods.range = function (value, element, param) {
+            var normalized = parseFloat(String(value).replace(",", "."));
+            var min = parseFloat(String(param[0]).replace(",", "."));
+            var max = parseFloat(String(param[1]).replace(",", "."));
+            return this.optional(element) || (!isNaN(normalized) && normalized >= min && normalized <= max);
+        };
+    }
+</script>

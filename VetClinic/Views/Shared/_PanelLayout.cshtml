@@ -1,0 +1,79 @@
+@{
+    var roleLabel = User.IsInRole(RoleNames.Admin) ? "Sistem Yöneticisi (Admin)"
+        : User.IsInRole(RoleNames.ClinicManager) ? "Klinik Yöneticisi"
+        : User.IsInRole(RoleNames.Veterinarian) ? "Veteriner Hekim"
+        : "Hayvan Sahibi (Üye)";
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] ?? "Panel") — PatiKlinik</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@tabler/core@@1.0.0-beta21/dist/css/tabler.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <div class="page">
+        <aside class="navbar navbar-vertical navbar-expand-lg pk-sidebar">
+            <div class="container-fluid">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <h1 class="navbar-brand pt-2">
+                    <a href="/" class="text-decoration-none d-flex align-items-center gap-2">
+                        <span class="pk-stat-icon" style="width:34px;height:34px;">🐾</span>
+                        <span class="fw-bold">Pati<span style="color:var(--pk-teal)">Klinik</span></span>
+                    </a>
+                </h1>
+                <div class="collapse navbar-collapse" id="sidebar-menu">
+                    <div class="px-2 py-2 border-bottom mb-2">
+                        <div class="small text-muted">Aktif Oturum</div>
+                        <div class="fw-semibold text-truncate">@(User.FindFirst("full_name")?.Value ?? User.Identity?.Name)</div>
+                        <span class="badge bg-teal-lt mt-1">@roleLabel</span>
+                    </div>
+
+                    @await Component.InvokeAsync("SidebarMenu")
+
+                    <div class="mt-auto pt-3 border-top d-grid gap-2 pb-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-pk-toggle-theme>
+                            🌓 <span id="pkThemeLabel" class="ms-1">Koyu Tema</span>
+                        </button>
+                        <a href="/" class="btn btn-sm btn-outline-primary">Vitrin Sayfası</a>
+                        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger w-100">Güvenli Çıkış</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <div class="page-wrapper">
+            <div class="page-header d-print-none border-bottom py-3" style="background-color:var(--pk-ivory-surface)">
+                <div class="container-xl d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <div class="text-muted small">@roleLabel Paneli</div>
+                        <h2 class="page-title mb-0">@ViewData["Title"]</h2>
+                    </div>
+                    <div>
+                        @await RenderSectionAsync("PageActions", required: false)
+                    </div>
+                </div>
+            </div>
+
+            <div class="page-body">
+                <div class="container-xl">
+                    <partial name="_StatusAlert" />
+                    @RenderBody()
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@@tabler/core@@1.0.0-beta21/dist/js/tabler.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
