@@ -36,25 +36,37 @@ public static class DbSeeder
             }
         }
 
-        // 2. Admin Hesabı (PDF Şartı: B241200013@sakarya.edu.tr / Şifre: sau)
+        // 2. Admin Hesapları (PDF Şartı: ogrencinumarasi@sakarya.edu.tr / Şifre: sau)
         // Not: "sau" şifresi yalnızca seed aşamasında doğrudan hashlenerek atanır; normal üyeliklerde güçlü şifre kuralı geçerlidir.
-        const string adminEmail = "B241200013@sakarya.edu.tr";
-        var adminUser = await userManager.FindByEmailAsync(adminEmail);
-        if (adminUser is null)
+        var adminSeeds = new (string Email, string FullName, string Phone)[]
         {
-            adminUser = new AppUser
+            ("B241200013@sakarya.edu.tr", "Necati Uğur Şirin (Sistem Yöneticisi)", "0532 000 0013"),
+            ("B241200052@sakarya.edu.tr", "Yusuf Serdar Çetin (Sistem Yöneticisi)", "0532 000 0052")
+        };
+
+        foreach (var (adminEmail, adminFullName, adminPhone) in adminSeeds)
+        {
+            var adminUser = await userManager.FindByEmailAsync(adminEmail);
+            if (adminUser is null)
             {
-                UserName = adminEmail,
-                Email = adminEmail,
-                FullName = "Necati Uğur Şirin (Sistem Yöneticisi)",
-                PhoneNumber = "0532 000 0013",
-                EmailConfirmed = true,
-                TwoFactorEnabled = false,
-                IsActive = true
-            };
-            adminUser.PasswordHash = userManager.PasswordHasher.HashPassword(adminUser, "sau");
-            var adminResult = await userManager.CreateAsync(adminUser);
-            if (adminResult.Succeeded)
+                adminUser = new AppUser
+                {
+                    UserName = adminEmail,
+                    Email = adminEmail,
+                    FullName = adminFullName,
+                    PhoneNumber = adminPhone,
+                    EmailConfirmed = true,
+                    TwoFactorEnabled = false,
+                    IsActive = true
+                };
+                adminUser.PasswordHash = userManager.PasswordHasher.HashPassword(adminUser, "sau");
+                var adminResult = await userManager.CreateAsync(adminUser);
+                if (adminResult.Succeeded)
+                {
+                    await userManager.AddToRoleAsync(adminUser, RoleNames.Admin);
+                }
+            }
+            else if (!await userManager.IsInRoleAsync(adminUser, RoleNames.Admin))
             {
                 await userManager.AddToRoleAsync(adminUser, RoleNames.Admin);
             }
