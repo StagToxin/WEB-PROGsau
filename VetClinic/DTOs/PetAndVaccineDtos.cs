@@ -62,7 +62,7 @@ public class PetUpsertInput
     public DateOnly BirthDate { get; set; } = DateOnly.FromDateTime(DateTime.Today.AddYears(-1));
 
     [Required(ErrorMessage = "Kilo bilgisi zorunludur.")]
-    [Range(typeof(decimal), "0.01", "250", ErrorMessage = "Kilo 0,01 ile 250 kg arasında olmalıdır.")]
+    [Range(typeof(decimal), "0.01", "250", ParseLimitsInInvariantCulture = true, ErrorMessage = "Kilo 0,01 ile 250 kg arasında olmalıdır.")]
     [Display(Name = "Güncel Kilo (kg)")]
     public decimal CurrentWeightKg { get; set; } = 3.5m;
 
@@ -86,7 +86,7 @@ public class PetWeightInput
     public int PetId { get; set; }
 
     [Required(ErrorMessage = "Kilo değeri zorunludur.")]
-    [Range(typeof(decimal), "0.01", "250", ErrorMessage = "Kilo 0,01 ile 250 kg arasında olmalıdır.")]
+    [Range(typeof(decimal), "0.01", "250", ParseLimitsInInvariantCulture = true, ErrorMessage = "Kilo 0,01 ile 250 kg arasında olmalıdır.")]
     public decimal WeightKg { get; set; }
 
     [StringLength(250)]

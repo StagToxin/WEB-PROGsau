@@ -11,29 +11,51 @@
                 <p class="text-muted text-center small mb-4">Hayvan sahibi, veteriner hekim veya yönetici hesabınızla giriş yapınız.</p>
 
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+                @if (!string.IsNullOrWhiteSpace(Model.InfoMessage))
+                {
+                    <div class="alert alert-info py-2 small">@Model.InfoMessage</div>
+                }
 
                 <form asp-action="Login" method="post" novalidate>
                     @Html.AntiForgeryToken()
                     <input type="hidden" asp-for="ReturnUrl" />
+                    <input type="hidden" asp-for="RequiresTwoFactor" />
 
-                    <div class="mb-3">
-                        <label asp-for="Email" class="form-label"></label>
-                        <input asp-for="Email" class="form-control" placeholder="ornek@sakarya.edu.tr" autocomplete="username" />
-                        <span asp-validation-for="Email" class="text-danger small"></span>
-                    </div>
+                    @if (Model.RequiresTwoFactor)
+                    {
+                        <input type="hidden" asp-for="Email" />
+                        <input type="hidden" asp-for="Password" />
+                        <input type="hidden" asp-for="RememberMe" />
 
-                    <div class="mb-3">
-                        <label asp-for="Password" class="form-label"></label>
-                        <input asp-for="Password" class="form-control" placeholder="••••••••" autocomplete="current-password" />
-                        <span asp-validation-for="Password" class="text-danger small"></span>
-                    </div>
+                        <div class="mb-3">
+                            <label asp-for="TwoFactorCode" class="form-label"></label>
+                            <input asp-for="TwoFactorCode" class="form-control font-monospace text-center" placeholder="123456" autocomplete="one-time-code" autofocus />
+                            <span asp-validation-for="TwoFactorCode" class="text-danger small"></span>
+                        </div>
 
-                    <div class="mb-3 form-check">
-                        <input asp-for="RememberMe" class="form-check-input" />
-                        <label asp-for="RememberMe" class="form-check-label"></label>
-                    </div>
+                        <button type="submit" class="btn btn-primary w-100">Doğrula ve Giriş Yap</button>
+                    }
+                    else
+                    {
+                        <div class="mb-3">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email" class="form-control" placeholder="ornek@sakarya.edu.tr" autocomplete="username" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
 
-                    <button type="submit" class="btn btn-primary w-100">Giriş Yap</button>
+                        <div class="mb-3">
+                            <label asp-for="Password" class="form-label"></label>
+                            <input asp-for="Password" class="form-control" placeholder="••••••••" autocomplete="current-password" />
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3 form-check">
+                            <input asp-for="RememberMe" class="form-check-input" />
+                            <label asp-for="RememberMe" class="form-check-label"></label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">Giriş Yap</button>
+                    }
                 </form>
 
                 <div class="text-center text-muted small mt-3">

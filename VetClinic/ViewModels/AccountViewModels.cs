@@ -27,6 +27,12 @@ public class LoginViewModel
 
     public string? ReturnUrl { get; set; }
     public int? RemainingAttempts { get; set; }
+    public bool RequiresTwoFactor { get; set; }
+
+    [Display(Name = "Doğrulama Kodu (6 Haneli)")]
+    public string? TwoFactorCode { get; set; }
+
+    public string? InfoMessage { get; set; }
 }
 
 public class RegisterViewModel

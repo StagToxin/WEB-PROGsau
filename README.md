@@ -170,6 +170,7 @@ Uygulama varsayılan olarak `http://localhost:5140` adresinde açılır (`Develo
 | Rol | E-posta | Şifre | Açıklama |
 | :--- | :--- | :--- | :--- |
 | **Admin** | `B241200013@sakarya.edu.tr` | `sau` | Tüm klinikler, hizmetler, hekimler, kullanıcılar ve hekim bazlı ciro raporu |
+| **Admin (Ekip Üyesi)** | `B241200052@sakarya.edu.tr` | `sau` | Tüm klinikler, hizmetler, hekimler, kullanıcılar ve hekim bazlı ciro raporu |
 | **Klinik Yöneticisi** | `yonetici@patiklinik.com` | `Klinik123!` | Yalnızca kendi kliniğinin (`Serdivan Merkez`) saat, hekim ve randevu yönetimi |
 | **Veteriner Hekim** | `elif.kaya@patiklinik.com` | `Hekim123!` | FullCalendar takvim, kendi randevularını onay/red, muayene notu ve hasta/aşı takibi |
 | **Veteriner Hekim 2** | `burak.demir@patiklinik.com` | `Hekim123!` | Cerrahi ve diş sağlığı uzmanı hekim hesabı |

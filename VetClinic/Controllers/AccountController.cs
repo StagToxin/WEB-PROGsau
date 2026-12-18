@@ -84,6 +84,12 @@ public class AccountController : Controller
             return View(model);
         }
 
+        if (!user.IsActive)
+        {
+            ModelState.AddModelError(string.Empty, "Hesabınız şu anda pasif durumdadır. Lütfen klinik yönetimiyle iletişime geçiniz.");
+            return View(model);
+        }
+
         if (await _userManager.IsLockedOutAsync(user))
         {
             model.RemainingAttempts = 0;
@@ -91,16 +97,47 @@ public class AccountController : Controller
             return View(model);
         }
 
-        var result = await _signInManager.PasswordSignInAsync(
+        var check = await _signInManager.CheckPasswordSignInAsync(
             user,
             model.Password,
-            model.RememberMe,
             lockoutOnFailure: true);
 
-        if (result.Succeeded)
+        if (check.Succeeded)
         {
+            if (user.TwoFactorEnabled)
+            {
+                if (!model.RequiresTwoFactor || string.IsNullOrWhiteSpace(model.TwoFactorCode))
+                {
+                    var code = await _userManager.GenerateTwoFactorTokenAsync(user, TokenOptions.DefaultEmailProvider);
+                    await _emailSender.SendEmailAsync(
+                        normalizedEmail,
+                        "PatiKlinik — İki Aşamalı Doğrulama Kodu",
+                        $"<p>Giriş doğrulama kodunuz: <strong>{code}</strong></p>",
+                        ct);
+
+                    var isDev = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment();
+                    model.RequiresTwoFactor = true;
+                    model.InfoMessage = isDev
+                        ? $"İki aşamalı doğrulama aktif. E-posta adresinize gönderilen 6 haneli kodu giriniz. (Geliştirme ortamı kodu: {code})"
+                        : "İki aşamalı doğrulama aktif. E-posta adresinize gönderilen 6 haneli kodu giriniz.";
+                    return View(model);
+                }
+
+                var validCode = await _userManager.VerifyTwoFactorTokenAsync(
+                    user,
+                    TokenOptions.DefaultEmailProvider,
+                    model.TwoFactorCode.Trim());
+
+                if (!validCode)
+                {
+                    model.RequiresTwoFactor = true;
+                    ModelState.AddModelError(string.Empty, "Doğrulama kodu geçersiz veya süresi dolmuş.");
+                    return View(model);
+                }
+            }
+
             await EnsureFullNameClaimAsync(user);
-            await _signInManager.RefreshSignInAsync(user);
+            await _signInManager.SignInAsync(user, model.RememberMe);
             await _audit.LogAsync("Login", "AppUser", user.Id.ToString(), user.Email, ct);
 
             if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
@@ -109,7 +146,7 @@ public class AccountController : Controller
             return await RedirectToRoleHomeForUserAsync(user);
         }
 
-        if (result.IsLockedOut)
+        if (check.IsLockedOut)
         {
             model.RemainingAttempts = 0;
             ModelState.AddModelError(string.Empty, "5 hatalı giriş denemesi sonucunda hesabınız 10 dakika süreyle kilitlendi.");
